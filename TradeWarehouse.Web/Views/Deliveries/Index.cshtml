@@ -1,0 +1,7 @@
+@model List<TradeWarehouse.Web.Models.Delivery>
+@{ ViewData["Title"] = "Поставки"; }
+<h2 class="mb-3">Поставки</h2>
+<div class="card"><div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>№</th><th>Дата</th><th>Поставщик</th><th>Склад</th><th>Сотрудник</th></tr></thead><tbody>
+@foreach (var x in Model) { <tr><td>@x.DeliveryId</td><td>@x.DeliveryDate.ToString("dd.MM.yyyy")</td><td>@(x.Supplier?.Name ?? "Не указан")</td><td>@x.Warehouse?.Name</td><td>@x.Employee?.LastName @x.Employee?.FirstName</td></tr> }
+@if (!Model.Any()) { <tr><td colspan="5" class="text-center">Поставки не найдены.</td></tr> }
+</tbody></table></div></div><p class="text-muted mt-2">Показано поставок: @Model.Count</p>

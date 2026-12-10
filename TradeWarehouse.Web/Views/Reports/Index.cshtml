@@ -1,0 +1,9 @@
+@{
+    ViewData["Title"] = "Отчёты";
+}
+<h2 class="mb-4">Отчёты</h2>
+<div class="row g-3">
+    <div class="col-md-6"><div class="card p-4"><h4>Отчёт по заказам</h4><p>Заказы, клиенты, сотрудники, статусы и состав заказа.</p><a asp-action="Orders" class="btn btn-primary">Открыть отчёт</a></div></div>
+    <div class="col-md-6"><div class="card p-4"><h4>Отчёт по поставкам</h4><p>Поставки, поставщики, склады, сотрудники и состав поставки.</p><a asp-action="Deliveries" class="btn btn-primary">Открыть отчёт</a></div></div>
+</div>
+<p class="text-muted mt-3">Для сохранения отчёта в PDF нажмите «Печать / Сохранить в PDF» и выберите PDF-принтер браузера.</p>

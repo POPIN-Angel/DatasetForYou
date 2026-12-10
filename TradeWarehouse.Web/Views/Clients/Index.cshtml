@@ -1,0 +1,8 @@
+@model List<TradeWarehouse.Web.Models.Client>
+@{ ViewData["Title"] = "Клиенты"; }
+<h2 class="mb-3">Клиенты</h2>
+<form method="get" class="row g-2 mb-3"><div class="col-md-5"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Имя, телефон или email" /></div><div class="col-auto"><button class="btn btn-primary">Найти</button><a asp-action="Index" class="btn btn-secondary">Сбросить</a></div></form>
+<div class="card"><div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>№</th><th>Клиент</th><th>Телефон</th><th>Email</th></tr></thead><tbody>
+@foreach (var x in Model) { <tr><td>@x.ClientId</td><td>@x.Name</td><td>@x.Phone</td><td>@x.Email</td></tr> }
+@if (!Model.Any()) { <tr><td colspan="4" class="text-center">Клиенты не найдены.</td></tr> }
+</tbody></table></div></div><p class="text-muted mt-2">Всего клиентов: @Model.Count</p>

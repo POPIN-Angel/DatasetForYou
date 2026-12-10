@@ -1,0 +1,17 @@
+@model List<TradeWarehouse.Web.ViewModels.DeliveryReportRow>
+@{
+    ViewData["Title"] = "Отчёт по поставкам";
+}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h2>Отчёт по поставкам</h2>
+    <button class="btn btn-primary" onclick="window.print()">Печать / Сохранить в PDF</button>
+</div>
+<h3 class="print-only">Отчёт по поставкам</h3>
+<table class="table table-bordered table-striped">
+<thead><tr><th>№ поставки</th><th>Дата</th><th>Поставщик</th><th>Склад</th><th>Сотрудник</th><th>Кол-во товаров</th></tr></thead>
+<tbody>
+@foreach (var x in Model) { <tr><td>@x.DeliveryId</td><td>@x.Date.ToString("dd.MM.yyyy")</td><td>@x.Supplier</td><td>@x.Warehouse</td><td>@x.Employee</td><td>@x.ItemsCount</td></tr> }
+@if (!Model.Any()) { <tr><td colspan="6" class="text-center">Данных пока нет.</td></tr> }
+</tbody></table>
+<p>Всего поставок: @Model.Count</p>
+<a asp-action="Index" class="btn btn-secondary no-print">Назад</a>

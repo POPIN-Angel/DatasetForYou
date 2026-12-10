@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "Вход";
+}
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="mb-3">Вход в систему</h2>
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger">@ViewBag.Error</div>
+                }
+                <form method="post" asp-action="Login">
+                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">Логин</label>
+                        <input name="login" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Пароль</label>
+                        <input name="password" type="password" class="form-control" required />
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">Войти</button>
+                </form>
+                <hr />
+                <small class="text-muted">Тестовые учётные записи: admin/admin и user/user.</small>
+            </div>
+        </div>
+    </div>
+</div>

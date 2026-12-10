@@ -1,0 +1,21 @@
+@model TradeWarehouse.Web.ViewModels.ProductCreateViewModel
+@{
+    ViewData["Title"] = "Редактирование товара";
+}
+<h2 class="mb-4">Редактирование товара</h2>
+<div class="card"><div class="card-body">
+<form asp-action="Edit" method="post">
+    <input asp-for="ProductId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3"><label asp-for="Name" class="form-label">Название</label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Article" class="form-label">Артикул</label><input asp-for="Article" class="form-control" /><span asp-validation-for="Article" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="ProductType" class="form-label">Тип</label>
+        <select asp-for="ProductType" class="form-select"><option value="Собственное производство">Собственное производство</option><option value="Внешний поставщик">Внешний поставщик</option></select>
+    </div>
+    <div class="mb-3"><label asp-for="SupplierId" class="form-label">Поставщик</label><select asp-for="SupplierId" asp-items="Model.Suppliers" class="form-select"><option value="">Не выбран</option></select></div>
+    <div class="mb-3"><label asp-for="SalePrice" class="form-label">Цена</label><input asp-for="SalePrice" type="number" step="0.01" class="form-control" /><span asp-validation-for="SalePrice" class="text-danger"></span></div>
+    <button class="btn btn-primary" type="submit">Сохранить</button>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

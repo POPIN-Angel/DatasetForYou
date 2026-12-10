@@ -1,0 +1,41 @@
+@model TradeWarehouse.Web.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Главная";
+}
+<h2 class="mb-4">Панель управления</h2>
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card dashboard-card"><div class="card-body"><h6>Товары</h6><h2>@Model.ProductsCount</h2></div></div></div>
+    <div class="col-md-3"><div class="card dashboard-card"><div class="card-body"><h6>Заказы</h6><h2>@Model.OrdersCount</h2></div></div></div>
+    <div class="col-md-3"><div class="card dashboard-card"><div class="card-body"><h6>Клиенты</h6><h2>@Model.ClientsCount</h2></div></div></div>
+    <div class="col-md-3"><div class="card dashboard-card"><div class="card-body"><h6>Поставщики</h6><h2>@Model.SuppliersCount</h2></div></div></div>
+</div>
+<h4 class="mb-3">Аналитика (5 диаграмм)</h4>
+<div class="row g-4">
+    <div class="col-md-6"><div class="card p-3"><h5>Товары по типу</h5><canvas id="chart1"></canvas></div></div>
+    <div class="col-md-6"><div class="card p-3"><h5>Заказы по статусам</h5><canvas id="chart2"></canvas></div></div>
+    <div class="col-md-6"><div class="card p-3"><h5>Заказы по клиентам (топ-5)</h5><canvas id="chart3"></canvas></div></div>
+    <div class="col-md-6"><div class="card p-3"><h5>Поставки по поставщикам</h5><canvas id="chart4"></canvas></div></div>
+    <div class="col-md-6"><div class="card p-3"><h5>Популярные товары</h5><canvas id="chart5"></canvas></div></div>
+</div>
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const charts = [
+    { id: 'chart1', data: @Html.Raw(ViewBag.ProductTypes), type: 'doughnut' },
+    { id: 'chart2', data: @Html.Raw(ViewBag.OrderStatuses), type: 'bar' },
+    { id: 'chart3', data: @Html.Raw(ViewBag.ClientOrders), type: 'bar' },
+    { id: 'chart4', data: @Html.Raw(ViewBag.SupplierDeliveries), type: 'pie' },
+    { id: 'chart5', data: @Html.Raw(ViewBag.TopProducts), type: 'bar' }
+];
+charts.forEach(item => {
+    new Chart(document.getElementById(item.id), {
+        type: item.type,
+        data: {
+            labels: item.data.map(x => x.label),
+            datasets: [{ label: 'Количество', data: item.data.map(x => x.value) }]
+        },
+        options: { responsive: true, plugins: { legend: { display: item.type !== 'bar' } } }
+    });
+});
+</script>
+}

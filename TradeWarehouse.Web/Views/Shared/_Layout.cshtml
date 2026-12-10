@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Торговый склад</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<header>
+<nav class="navbar navbar-expand-xl navbar-dark bg-dark">
+<div class="container-fluid">
+    <a class="navbar-brand" asp-controller="Home" asp-action="Index">Торговый склад</a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="mainMenu">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Главная</a></li>
+                <li class="nav-item"><a class="nav-link" asp-controller="Products" asp-action="Index">Товары</a></li>
+                <li class="nav-item"><a class="nav-link" asp-controller="Warehouses" asp-action="Index">Склады</a></li>
+                <li class="nav-item"><a class="nav-link" asp-controller="Orders" asp-action="Index">Заказы</a></li>
+                <li class="nav-item"><a class="nav-link" asp-controller="Deliveries" asp-action="Index">Поставки</a></li>
+                <li class="nav-item"><a class="nav-link" asp-controller="Clients" asp-action="Index">Клиенты</a></li>
+                <li class="nav-item"><a class="nav-link" asp-controller="Suppliers" asp-action="Index">Поставщики</a></li>
+                <li class="nav-item"><a class="nav-link" asp-controller="Reports" asp-action="Index">Отчёты</a></li>
+            </ul>
+            <span class="navbar-text me-3">@User.Identity.Name</span>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-outline-light btn-sm" type="submit">Выйти</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <a class="btn btn-outline-light btn-sm" asp-controller="Account" asp-action="Login">Войти</a>
+    }
+</div>
+</nav>
+</header>
+<main class="container mt-4">
+    @RenderBody()
+</main>
+<footer class="border-top footer text-muted mt-5 py-3"><div class="container">Торговый склад — 2026</div></footer>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

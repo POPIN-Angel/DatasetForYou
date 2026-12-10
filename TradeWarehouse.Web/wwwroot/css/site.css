@@ -1,0 +1,58 @@
+
+html {
+    font-size: 14px;
+}
+
+body {
+    background-color: #f4f6f9;
+    color: #252525;
+    min-height: 100vh;
+}
+
+.navbar-brand {
+    font-weight: bold;
+    font-size: 21px;
+}
+
+.nav-link {
+    margin-right: 8px;
+}
+
+.nav-link:hover {
+    color: #ffffff;
+}
+
+main {
+    min-height: 75vh;
+}
+
+footer {
+    background-color: #ffffff;
+}
+
+.dashboard-card {
+    border: none;
+    border-left: 4px solid #375a7f;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    height: 100%;
+}
+
+.dashboard-card h2 {
+    font-weight: bold;
+    margin-top: 12px;
+    color: #375a7f;
+}
+
+.card {
+    border: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.print-only { display: none; }
+@media print {
+    .no-print, header, footer { display: none !important; }
+    .print-only { display: block; }
+    main.container { max-width: 100%; margin: 0 !important; padding: 0 !important; }
+    body { background: white !important; }
+    .table { font-size: 11pt; }
+}
