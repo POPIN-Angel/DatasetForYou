@@ -1,8 +1,53 @@
 @model List<TradeWarehouse.Web.Models.Order>
-@{ ViewData["Title"] = "Заказы"; }
+@{
+    ViewData["Title"] = "Заказы";
+}
 <h2 class="mb-3">Заказы</h2>
-<form method="get" class="row g-2 mb-3"><div class="col-md-5"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Номер заказа или имя клиента" /></div><div class="col-auto"><button class="btn btn-primary">Найти</button><a asp-action="Index" class="btn btn-secondary">Сбросить</a></div></form>
-<div class="card"><div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>№</th><th>Дата</th><th>Клиент</th><th>Сотрудник</th><th>Статус</th><th>Адрес</th></tr></thead><tbody>
-@foreach (var x in Model) { <tr><td>@x.OrderId</td><td>@x.OrderDate.ToString("dd.MM.yyyy")</td><td>@x.Client?.Name</td><td>@x.Employee?.LastName @x.Employee?.FirstName</td><td>@x.Status?.Name</td><td>@x.City, @x.Street, д. @x.HouseNumber</td></tr> }
-@if (!Model.Any()) { <tr><td colspan="6" class="text-center">Заказы не найдены.</td></tr> }
+@if (User.IsInRole("администратор"))
+{
+    <div class="mb-3"><a asp-action="Create" class="btn btn-success">+ Добавить заказ</a></div>
+}
+@if (TempData["Error"] != null) { <div class="alert alert-warning">@TempData["Error"]</div> }
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Номер заказа или имя клиента" /></div>
+    <div class="col-md-3">
+        <select name="statusId" class="form-select">
+            <option value="">Все статусы</option>
+            @foreach (var s in ViewBag.Statuses)
+            {
+                <option value="@s.StatusId" selected="@(ViewBag.StatusId == s.StatusId)">@s.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="clientId" class="form-select">
+            <option value="">Все клиенты</option>
+            @foreach (var c in ViewBag.Clients)
+            {
+                <option value="@c.ClientId" selected="@(ViewBag.ClientId == c.ClientId)">@c.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <button type="submit" class="btn btn-primary me-1">Найти</button>
+        <a asp-action="Index" class="btn btn-secondary">Сбросить</a>
+    </div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>№</th><th>Дата</th><th>Клиент</th><th>Сотрудник</th><th>Статус</th><th>Адрес</th>@if (User.IsInRole("администратор")) { <th>Действия</th> }</tr></thead><tbody>
+@foreach (var x in Model)
+{
+    <tr>
+        <td>@x.OrderId</td><td>@x.OrderDate.ToString("dd.MM.yyyy")</td><td>@x.Client?.Name</td><td>@x.Employee?.LastName @x.Employee?.FirstName</td><td>@x.Status?.Name</td><td>@x.City, @x.Street, д. @x.HouseNumber</td>
+        @if (User.IsInRole("администратор"))
+        {
+            <td class="text-nowrap">
+                <a asp-action="Edit" asp-route-id="@x.OrderId" class="btn btn-sm btn-outline-primary me-1">Изменить</a>
+                <form asp-action="Delete" asp-route-id="@x.OrderId" method="post" class="d-inline" onsubmit="return confirm('Удалить заказ?');">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button>
+                </form>
+            </td>
+        }
+    </tr>
+}
+@if (!Model.Any()) { <tr><td colspan="@(User.IsInRole("администратор") ? 7 : 6)" class="text-center">Заказы не найдены.</td></tr> }
 </tbody></table></div></div><p class="text-muted mt-2">Показано заказов: @Model.Count</p>

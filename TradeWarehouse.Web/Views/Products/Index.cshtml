@@ -41,7 +41,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <button type="submit" class="btn btn-primary">
+                    <button type="submit" class="btn btn-primary me-1">
                         Найти
                     </button>
 
@@ -83,7 +83,7 @@
                             @if (User.IsInRole("администратор"))
                             {
                                 <td class="text-nowrap">
-                                    <a asp-action="Edit" asp-route-id="@product.ProductId" class="btn btn-sm btn-outline-primary">Изменить</a>
+                                    <a asp-action="Edit" asp-route-id="@product.ProductId" class="btn btn-sm btn-outline-primary me-1">Изменить</a>
                                     <form asp-action="Delete" asp-route-id="@product.ProductId" method="post" class="d-inline" onsubmit="return confirm('Удалить товар?');">
                                         <button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button>
                                     </form>

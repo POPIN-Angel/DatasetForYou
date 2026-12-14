@@ -1,0 +1,18 @@
+@model TradeWarehouse.Web.ViewModels.DeliveryViewModel
+@{
+    ViewData["Title"] = "Редактирование поставки";
+}
+<h2 class="mb-4">Редактирование поставки</h2>
+<div class="card"><div class="card-body">
+<form asp-action="Edit" method="post">
+    <input asp-for="DeliveryId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3"><label asp-for="EmployeeId" class="form-label">Сотрудник</label><select asp-for="EmployeeId" asp-items="Model.Employees" class="form-select"><option value="">Выберите сотрудника</option></select><span asp-validation-for="EmployeeId" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="WarehouseId" class="form-label">Склад</label><select asp-for="WarehouseId" asp-items="Model.Warehouses" class="form-select"><option value="">Выберите склад</option></select><span asp-validation-for="WarehouseId" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="SupplierId" class="form-label">Поставщик</label><select asp-for="SupplierId" asp-items="Model.Suppliers" class="form-select"></select><span asp-validation-for="SupplierId" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="DeliveryDate" class="form-label">Дата поставки</label><input asp-for="DeliveryDate" type="date" class="form-control" /><span asp-validation-for="DeliveryDate" class="text-danger"></span></div>
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

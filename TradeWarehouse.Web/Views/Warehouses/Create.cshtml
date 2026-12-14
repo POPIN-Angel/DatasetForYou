@@ -1,0 +1,17 @@
+@model TradeWarehouse.Web.ViewModels.WarehouseViewModel
+@{
+    ViewData["Title"] = "Добавление склада";
+}
+<h2 class="mb-4">Добавление склада</h2>
+<div class="card"><div class="card-body">
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3"><label asp-for="Name" class="form-label">Название</label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="City" class="form-label">Город</label><input asp-for="City" class="form-control" /><span asp-validation-for="City" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Street" class="form-label">Улица</label><input asp-for="Street" class="form-control" /><span asp-validation-for="Street" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="HouseNumber" class="form-label">Номер дома</label><input asp-for="HouseNumber" class="form-control" /><span asp-validation-for="HouseNumber" class="text-danger"></span></div>
+    <button type="submit" class="btn btn-success">Сохранить</button>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

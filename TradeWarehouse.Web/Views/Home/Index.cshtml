@@ -3,39 +3,241 @@
     ViewData["Title"] = "Главная";
 }
 <h2 class="mb-4">Панель управления</h2>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Дата от</label>
+                <input type="date" name="dateFrom" value="@Model.DateFrom?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Дата до</label>
+                <input type="date" name="dateTo" value="@Model.DateTo?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Тип товара</label>
+                <select name="productType" class="form-select" asp-items="Model.ProductTypes"></select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Поставщик</label>
+                <select name="supplier" class="form-select" asp-items="Model.Suppliers"></select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Склад</label>
+                <select name="warehouse" class="form-select" asp-items="Model.Warehouses"></select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">Применить</button>
+                <a asp-action="Index" class="btn btn-outline-secondary flex-fill">Сбросить</a>
+            </div>
+        </form>
+        <div class="text-muted small mt-2">
+            Период: @Model.DateFrom?.ToString("dd.MM.yyyy") - @Model.DateTo?.ToString("dd.MM.yyyy")
+        </div>
+    </div>
+</div>
+
 <div class="row g-3 mb-4">
-    <div class="col-md-3"><div class="card dashboard-card"><div class="card-body"><h6>Товары</h6><h2>@Model.ProductsCount</h2></div></div></div>
-    <div class="col-md-3"><div class="card dashboard-card"><div class="card-body"><h6>Заказы</h6><h2>@Model.OrdersCount</h2></div></div></div>
-    <div class="col-md-3"><div class="card dashboard-card"><div class="card-body"><h6>Клиенты</h6><h2>@Model.ClientsCount</h2></div></div></div>
-    <div class="col-md-3"><div class="card dashboard-card"><div class="card-body"><h6>Поставщики</h6><h2>@Model.SuppliersCount</h2></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="card dashboard-card h-100"><div class="card-body d-flex flex-column"><h6 class="text-muted">Выручка</h6><h2 class="mb-0">@Model.TotalRevenue.ToString("N0") ₽</h2></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="card dashboard-card h-100"><div class="card-body d-flex flex-column"><h6 class="text-muted">Заказов в периоде</h6><h2 class="mb-0">@Model.TotalOrdersInPeriod</h2></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="card dashboard-card h-100"><div class="card-body d-flex flex-column"><h6 class="text-muted">Товаров продано</h6><h2 class="mb-0">@Model.TotalItemsSold</h2></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="card dashboard-card h-100"><div class="card-body d-flex flex-column"><h6 class="text-muted">Средний чек</h6><h2 class="mb-0">@Model.AvgOrderValue.ToString("N0") ₽</h2></div></div></div>
 </div>
-<h4 class="mb-3">Аналитика (5 диаграмм)</h4>
-<div class="row g-4">
-    <div class="col-md-6"><div class="card p-3"><h5>Товары по типу</h5><canvas id="chart1"></canvas></div></div>
-    <div class="col-md-6"><div class="card p-3"><h5>Заказы по статусам</h5><canvas id="chart2"></canvas></div></div>
-    <div class="col-md-6"><div class="card p-3"><h5>Заказы по клиентам (топ-5)</h5><canvas id="chart3"></canvas></div></div>
-    <div class="col-md-6"><div class="card p-3"><h5>Поставки по поставщикам</h5><canvas id="chart4"></canvas></div></div>
-    <div class="col-md-6"><div class="card p-3"><h5>Популярные товары</h5><canvas id="chart5"></canvas></div></div>
+
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6"><div class="card dashboard-card h-100"><div class="card-body d-flex flex-column"><h6 class="text-muted">Выполнено</h6><h2 class="mb-0 text-success">@Model.CompletedOrders</h2></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="card dashboard-card h-100"><div class="card-body d-flex flex-column"><h6 class="text-muted">Отменено</h6><h2 class="mb-0 text-danger">@Model.CancelledOrders</h2></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="card dashboard-card h-100"><div class="card-body d-flex flex-column"><h6 class="text-muted">Конверсия</h6><h2 class="mb-0">@Model.CompletionRate%</h2></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="card dashboard-card h-100"><div class="card-body d-flex flex-column"><h6 class="text-muted">Поставок / Товаров</h6><h2 class="mb-0">@Model.DeliveriesCount / @Model.DeliveredItems</h2></div></div></div>
 </div>
+
+<div class="row g-3 mb-4">
+    <div class="col-xl-6 col-md-12">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Выручка по дням</h5></div>
+            <div class="card-body" style="height: 300px;"><canvas id="chartRevenue"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-6 col-md-12">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Количество заказов по дням</h5></div>
+            <div class="card-body" style="height: 300px;"><canvas id="chartOrders"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-6 col-md-12">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Выручка по типу товара</h5></div>
+            <div class="card-body" style="height: 300px;"><canvas id="chartRevenueByType"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-6 col-md-12">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Выручка по поставщикам</h5></div>
+            <div class="card-body" style="height: 300px;"><canvas id="chartRevenueBySupplier"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-6 col-md-12">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Товары по типу</h5></div>
+            <div class="card-body" style="height: 300px;"><canvas id="chartProductTypes"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-6 col-md-12">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Заказы по статусам</h5></div>
+            <div class="card-body" style="height: 300px;"><canvas id="chartOrderStatuses"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-6 col-md-12">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Топ-5 товаров (шт.)</h5></div>
+            <div class="card-body" style="height: 300px;"><canvas id="chartTopProducts"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-6 col-md-12">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Топ-5 клиентов по заказам</h5></div>
+            <div class="card-body" style="height: 300px;"><canvas id="chartTopClients"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-6 col-md-12">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Топ-10 поставщиков по поставкам</h5></div>
+            <div class="card-body" style="height: 300px;"><canvas id="chartSupplierDeliveries"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-6 col-md-12">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="mb-0">Эффективность: Выполнено vs Отменено</h5></div>
+            <div class="card-body" style="height: 300px;"><canvas id="chartEfficiency"></canvas></div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-const charts = [
-    { id: 'chart1', data: @Html.Raw(ViewBag.ProductTypes), type: 'doughnut' },
-    { id: 'chart2', data: @Html.Raw(ViewBag.OrderStatuses), type: 'bar' },
-    { id: 'chart3', data: @Html.Raw(ViewBag.ClientOrders), type: 'bar' },
-    { id: 'chart4', data: @Html.Raw(ViewBag.SupplierDeliveries), type: 'pie' },
-    { id: 'chart5', data: @Html.Raw(ViewBag.TopProducts), type: 'bar' }
+const COLORS = [
+    'rgba(54, 162, 235, 0.8)', 'rgba(255, 99, 132, 0.8)', 'rgba(255, 206, 86, 0.8)',
+    'rgba(75, 192, 192, 0.8)', 'rgba(153, 102, 255, 0.8)', 'rgba(255, 159, 64, 0.8)',
+    'rgba(199, 199, 199, 0.8)', 'rgba(83, 102, 255, 0.8)', 'rgba(0, 200, 150, 0.8)', 'rgba(255, 100, 150, 0.8)'
 ];
-charts.forEach(item => {
-    new Chart(document.getElementById(item.id), {
-        type: item.type,
+const BORDER_COLORS = [
+    'rgba(54, 162, 235, 1)', 'rgba(255, 99, 132, 1)', 'rgba(255, 206, 86, 1)',
+    'rgba(75, 192, 192, 1)', 'rgba(153, 102, 255, 1)', 'rgba(255, 159, 64, 1)',
+    'rgba(199, 199, 199, 1)', 'rgba(83, 102, 255, 1)', 'rgba(0, 200, 150, 1)', 'rgba(255, 100, 150, 1)'
+];
+
+const chartDefaults = {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+        legend: { display: false },
+        tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', padding: 12, titleFont: { size: 14 }, bodyFont: { size: 13 } }
+    },
+    scales: {
+        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { callback: v => v.toLocaleString() } },
+        x: { grid: { display: false } }
+    }
+};
+
+function takeTop(data, n) {
+    return data.slice().sort((a, b) => b.value - a.value).slice(0, n);
+}
+
+function createBarChart(id, data, label) {
+    return new Chart(document.getElementById(id), {
+        type: 'bar',
         data: {
-            labels: item.data.map(x => x.label),
-            datasets: [{ label: 'Количество', data: item.data.map(x => x.value) }]
+            labels: data.map(x => x.label),
+            datasets: [{
+                label: label,
+                data: data.map(x => x.value),
+                backgroundColor: data.map((_, i) => COLORS[i % COLORS.length]),
+                borderColor: data.map((_, i) => BORDER_COLORS[i % BORDER_COLORS.length]),
+                borderWidth: 1,
+                borderRadius: 4
+            }]
         },
-        options: { responsive: true, plugins: { legend: { display: item.type !== 'bar' } } }
+        options: chartDefaults
     });
+}
+
+function createLineChart(id, data, label, colorIdx = 0) {
+    return new Chart(document.getElementById(id), {
+        type: 'line',
+        data: {
+            labels: data.map(x => x.label),
+            datasets: [{
+                label: label,
+                data: data.map(x => x.value),
+                borderColor: BORDER_COLORS[colorIdx],
+                backgroundColor: COLORS[colorIdx].replace('0.8', '0.1'),
+                fill: true,
+                tension: 0.3,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }]
+        },
+        options: chartDefaults
+    });
+}
+
+function createDoughnutChart(id, data, label) {
+    return new Chart(document.getElementById(id), {
+        type: 'doughnut',
+        data: {
+            labels: data.map(x => x.label),
+            datasets: [{
+                label: label,
+                data: data.map(x => x.value),
+                backgroundColor: data.map((_, i) => COLORS[i % COLORS.length]),
+                borderColor: data.map((_, i) => BORDER_COLORS[i % BORDER_COLORS.length]),
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: { legend: { position: 'bottom', labels: { padding: 15, usePointStyle: true } }, tooltip: chartDefaults.plugins.tooltip },
+            cutout: '60%'
+        }
+    });
+}
+
+const revenueData = @Html.Raw(ViewBag.RevenueByDay);
+const ordersData = @Html.Raw(ViewBag.OrdersByDay);
+const revenueByType = @Html.Raw(ViewBag.RevenueByProductType);
+const revenueBySupplier = @Html.Raw(ViewBag.RevenueBySupplier);
+const productTypes = @Html.Raw(ViewBag.ProductTypes);
+const orderStatuses = @Html.Raw(ViewBag.OrderStatuses);
+const topProducts = @Html.Raw(ViewBag.TopProducts);
+const clientOrders = @Html.Raw(ViewBag.ClientOrders);
+const supplierDeliveries = @Html.Raw(ViewBag.SupplierDeliveries);
+
+createLineChart('chartRevenue', revenueData, 'Выручка (₽)', 0);
+createLineChart('chartOrders', ordersData, 'Кол-во заказов', 1);
+createBarChart('chartRevenueByType', revenueByType, 'Выручка (₽)');
+createBarChart('chartRevenueBySupplier', revenueBySupplier, 'Выручка (₽)');
+createDoughnutChart('chartProductTypes', productTypes, 'Количество');
+createDoughnutChart('chartOrderStatuses', orderStatuses, 'Количество');
+createBarChart('chartTopProducts', takeTop(topProducts, 5), 'Продано (шт.)');
+createBarChart('chartTopClients', takeTop(clientOrders, 5), 'Заказов');
+createBarChart('chartSupplierDeliveries', takeTop(supplierDeliveries, 10), 'Поставок');
+
+new Chart(document.getElementById('chartEfficiency'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Выполнено', 'Отменено', 'В обработке/Другие'],
+        datasets: [{
+            data: [@Model.CompletedOrders, @Model.CancelledOrders, @(Model.TotalOrdersInPeriod - Model.CompletedOrders - Model.CancelledOrders)],
+            backgroundColor: ['rgba(40, 167, 69, 0.8)', 'rgba(220, 53, 69, 0.8)', 'rgba(255, 193, 7, 0.8)'],
+            borderColor: ['rgba(40, 167, 69, 1)', 'rgba(220, 53, 69, 1)', 'rgba(255, 193, 7, 1)'],
+            borderWidth: 2
+        }]
+    },
+    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { padding: 15, usePointStyle: true } }, tooltip: chartDefaults.plugins.tooltip }, cutout: '60%' }
 });
 </script>
 }

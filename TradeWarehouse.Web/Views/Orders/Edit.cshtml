@@ -1,0 +1,27 @@
+@model TradeWarehouse.Web.ViewModels.OrderViewModel
+@{
+    ViewData["Title"] = "Редактирование заказа";
+}
+<h2 class="mb-4">Редактирование заказа</h2>
+<div class="card"><div class="card-body">
+<form asp-action="Edit" method="post">
+    <input asp-for="OrderId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="ClientId" class="form-label">Клиент</label><select asp-for="ClientId" asp-items="Model.Clients" class="form-select"><option value="">Выберите клиента</option></select><span asp-validation-for="ClientId" class="text-danger"></span></div>
+        <div class="col-md-6"><label asp-for="EmployeeId" class="form-label">Сотрудник</label><select asp-for="EmployeeId" asp-items="Model.Employees" class="form-select"><option value="">Выберите сотрудника</option></select><span asp-validation-for="EmployeeId" class="text-danger"></span></div>
+        <div class="col-md-6"><label asp-for="StatusId" class="form-label">Статус</label><select asp-for="StatusId" asp-items="Model.Statuses" class="form-select"><option value="">Выберите статус</option></select><span asp-validation-for="StatusId" class="text-danger"></span></div>
+        <div class="col-md-6"><label asp-for="OrderDate" class="form-label">Дата заказа</label><input asp-for="OrderDate" type="date" class="form-control" /><span asp-validation-for="OrderDate" class="text-danger"></span></div>
+        <div class="col-md-4"><label asp-for="City" class="form-label">Город</label><input asp-for="City" class="form-control" /><span asp-validation-for="City" class="text-danger"></span></div>
+        <div class="col-md-4"><label asp-for="Street" class="form-label">Улица</label><input asp-for="Street" class="form-control" /><span asp-validation-for="Street" class="text-danger"></span></div>
+        <div class="col-md-2"><label asp-for="HouseNumber" class="form-label">Дом</label><input asp-for="HouseNumber" class="form-control" /><span asp-validation-for="HouseNumber" class="text-danger"></span></div>
+        <div class="col-md-2"><label asp-for="Building" class="form-label">Корпус</label><input asp-for="Building" class="form-control" /></div>
+        <div class="col-md-2"><label asp-for="Apartment" class="form-label">Квартира/Офис</label><input asp-for="Apartment" class="form-control" /></div>
+    </div>
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+        <a asp-action="Index" class="btn btn-secondary">Назад</a>
+    </div>
+</form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

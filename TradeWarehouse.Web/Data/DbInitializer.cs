@@ -8,7 +8,6 @@ public static class DbInitializer
 {
     public static async Task InitializeAsync(AppDbContext db)
     {
-        // Роли
         if (!await db.Roles.AnyAsync())
         {
             db.Roles.AddRange(
@@ -19,7 +18,6 @@ public static class DbInitializer
             await db.SaveChangesAsync();
         }
 
-        // Статусы заказов
         if (!await db.Statuses.AnyAsync())
         {
             db.Statuses.AddRange(
@@ -32,7 +30,6 @@ public static class DbInitializer
             await db.SaveChangesAsync();
         }
 
-        // Поставщики
         if (!await db.Suppliers.AnyAsync())
         {
             db.Suppliers.AddRange(
@@ -53,7 +50,6 @@ public static class DbInitializer
             await db.SaveChangesAsync();
         }
 
-        // Клиенты
         if (!await db.Clients.AnyAsync())
         {
             db.Clients.AddRange(
@@ -74,7 +70,6 @@ public static class DbInitializer
             await db.SaveChangesAsync();
         }
 
-        // Склады
         if (!await db.Warehouses.AnyAsync())
         {
             db.Warehouses.AddRange(
@@ -97,52 +92,40 @@ public static class DbInitializer
             await db.SaveChangesAsync();
         }
 
-        // Сотрудники
-        if (!await db.Employees.AnyAsync())
+        var adminRole = await db.Roles.FirstAsync(x => x.Name == "администратор");
+        var employeeRole = await db.Roles.FirstAsync(x => x.Name == "сотрудник");
+        var hasher = new PasswordHasher<Employee>();
+
+        var existingAdmin = await db.Employees.FirstOrDefaultAsync(x => x.Login == "admin");
+        if (existingAdmin == null)
         {
-            var adminRole = await db.Roles
-                .FirstAsync(x => x.Name == "администратор");
-
-            var employeeRole = await db.Roles
-                .FirstAsync(x => x.Name == "сотрудник");
-
-            var hasher = new PasswordHasher<Employee>();
-
-            var admin = new Employee
+            existingAdmin = new Employee
             {
                 Login = "admin",
                 LastName = "Администратор",
                 FirstName = "Главный",
                 RoleId = adminRole.RoleId
             };
+            db.Employees.Add(existingAdmin);
+        }
+        existingAdmin.PasswordHash = hasher.HashPassword(existingAdmin, "admin");
 
-            admin.PasswordHash = hasher.HashPassword(admin, "admin");
-
-            var employee = new Employee
+        var existingUser = await db.Employees.FirstOrDefaultAsync(x => x.Login == "user");
+        if (existingUser == null)
+        {
+            existingUser = new Employee
             {
                 Login = "user",
                 LastName = "Сотрудник",
                 FirstName = "Тестовый",
                 RoleId = employeeRole.RoleId
             };
-
-            employee.PasswordHash = hasher.HashPassword(employee, "user");
-
-            db.Employees.AddRange(admin, employee);
-
-            await db.SaveChangesAsync();
+            db.Employees.Add(existingUser);
         }
+        existingUser.PasswordHash = hasher.HashPassword(existingUser, "user");
 
-        // Обновляем тестовый пароль сотрудника при повторном запуске приложения.
-        var existingUser = await db.Employees.FirstOrDefaultAsync(x => x.Login == "user");
-        if (existingUser != null)
-        {
-            var hasherForUser = new PasswordHasher<Employee>();
-            existingUser.PasswordHash = hasherForUser.HashPassword(existingUser, "user");
-            await db.SaveChangesAsync();
-        }
+        await db.SaveChangesAsync();
 
-        // Товары
         if (!await db.Products.AnyAsync())
         {
             var supplier = await db.Suppliers.FirstAsync();
@@ -169,7 +152,6 @@ public static class DbInitializer
             await db.SaveChangesAsync();
         }
 
-        // Пример заказа и его состава для проверки отчётов.
         if (!await db.Orders.AnyAsync())
         {
             var client = await db.Clients.FirstAsync();
@@ -200,7 +182,6 @@ public static class DbInitializer
             await db.SaveChangesAsync();
         }
 
-        // Пример поставки и её состава для проверки второго отчёта.
         if (!await db.Deliveries.AnyAsync())
         {
             var employee = await db.Employees.FirstAsync(x => x.Login == "user");

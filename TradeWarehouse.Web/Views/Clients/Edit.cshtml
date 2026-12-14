@@ -1,0 +1,17 @@
+@model TradeWarehouse.Web.ViewModels.ClientViewModel
+@{
+    ViewData["Title"] = "Редактирование клиента";
+}
+<h2 class="mb-4">Редактирование клиента</h2>
+<div class="card"><div class="card-body">
+<form asp-action="Edit" method="post">
+    <input asp-for="ClientId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3"><label asp-for="Name" class="form-label">Имя клиента</label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Phone" class="form-label">Телефон</label><input asp-for="Phone" class="form-control" placeholder="+7XXXXXXXXXX" /><span asp-validation-for="Phone" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger"></span></div>
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a asp-action="Index" class="btn btn-secondary">Назад</a>
+</form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

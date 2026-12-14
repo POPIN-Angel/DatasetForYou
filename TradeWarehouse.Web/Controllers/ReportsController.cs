@@ -14,8 +14,6 @@ public class ReportsController : Controller
 
     public IActionResult Index() => View();
 
-    // Отчёт использует orders, client, employee, status и order_item.
-    // Запрос запускается в отдельной задаче и использует отдельный экземпляр DbContext.
     public async Task<IActionResult> Orders()
     {
         var rows = await Task.Run(async () =>
@@ -37,26 +35,31 @@ public class ReportsController : Controller
         return View(rows);
     }
 
-    // Отчёт использует delivery, supplier, warehouse, employee и delivery_item.
     public async Task<IActionResult> Deliveries()
     {
         var rows = await Task.Run(async () =>
         {
             await using var db = await _factory.CreateDbContextAsync();
-            return await db.Deliveries
+            var deliveries = await db.Deliveries
                 .Join(db.Warehouses, d => d.WarehouseId, w => w.WarehouseId, (d, w) => new { d, w })
                 .Join(db.Employees, x => x.d.EmployeeId, e => e.EmployeeId, (x, e) => new { x.d, x.w, e })
-                .GroupJoin(db.Suppliers, x => x.d.SupplierId, s => (int?)s.SupplierId,
+                .GroupJoin(db.Suppliers, x => x.d.SupplierId, s => s.SupplierId,
                     (x, suppliers) => new { x.d, x.w, x.e, SupplierName = suppliers.Select(s => s.Name).FirstOrDefault() ?? "Не указан" })
-                .GroupJoin(db.DeliveryItems, x => x.d.DeliveryId, i => i.DeliveryId,
-                    (x, items) => new DeliveryReportRow
-                    {
-                        DeliveryId = x.d.DeliveryId, Date = x.d.DeliveryDate,
-                        Supplier = x.SupplierName, Warehouse = x.w.Name,
-                        Employee = x.e.LastName + " " + x.e.FirstName,
-                        ItemsCount = items.Sum(i => (int?)i.Quantity) ?? 0
-                    })
-                .OrderByDescending(x => x.Date).ToListAsync();
+                .ToListAsync();
+
+            var deliveryItems = await db.DeliveryItems
+                .GroupBy(i => i.DeliveryId)
+                .Select(g => new { DeliveryId = g.Key, ItemsCount = g.Sum(i => (int?)i.Quantity) ?? 0 })
+                .ToListAsync();
+
+            return deliveries.Select(x => new DeliveryReportRow
+            {
+                DeliveryId = x.d.DeliveryId, Date = x.d.DeliveryDate,
+                Supplier = x.SupplierName, Warehouse = x.w.Name,
+                Employee = x.e.LastName + " " + x.e.FirstName,
+                ItemsCount = deliveryItems.FirstOrDefault(di => di.DeliveryId == x.d.DeliveryId)?.ItemsCount ?? 0
+            })
+            .OrderByDescending(x => x.Date).ToList();
         });
         return View(rows);
     }
