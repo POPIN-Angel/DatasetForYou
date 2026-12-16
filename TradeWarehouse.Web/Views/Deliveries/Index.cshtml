@@ -1,4 +1,4 @@
-@model List<TradeWarehouse.Web.Models.Delivery>
+@model TradeWarehouse.Web.ViewModels.PagedResult<TradeWarehouse.Web.Models.Delivery>
 @{
     ViewData["Title"] = "Поставки";
 }
@@ -34,7 +34,7 @@
     </div>
 </form>
 <div class="card"><div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>№</th><th>Дата</th><th>Поставщик</th><th>Склад</th><th>Сотрудник</th>@if (User.IsInRole("администратор")) { <th>Действия</th> }</tr></thead><tbody>
-@foreach (var x in Model)
+@foreach (var x in Model.Items)
 {
     <tr>
         <td>@x.DeliveryId</td><td>@x.DeliveryDate.ToString("dd.MM.yyyy")</td><td>@(x.Supplier?.Name ?? "Не указан")</td><td>@x.Warehouse?.Name</td><td>@x.Employee?.LastName @x.Employee?.FirstName</td>
@@ -49,5 +49,7 @@
         }
     </tr>
 }
-@if (!Model.Any()) { <tr><td colspan="@(User.IsInRole("администратор") ? 6 : 5)" class="text-center">Поставки не найдены.</td></tr> }
-</tbody></table></div></div><p class="text-muted mt-2">Показано поставок: @Model.Count</p>
+@if (!Model.Items.Any()) { <tr><td colspan="@(User.IsInRole("администратор") ? 6 : 5)" class="text-center">Поставки не найдены.</td></tr> }
+</tbody></table></div></div>
+<partial name="_Pagination" />
+<p class="text-muted mt-2">Всего поставок: @Model.TotalCount</p>

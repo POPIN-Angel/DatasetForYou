@@ -1,0 +1,47 @@
+@{
+    var page = (int)(ViewData["Page"] ?? 1);
+    var totalPages = (int)(ViewData["TotalPages"] ?? 1);
+    var routeValues = ViewData["RouteValues"] as Dictionary<string, string?> ?? new();
+    var action = ViewData["PaginationAction"] as string
+        ?? ViewContext.RouteData.Values["action"]?.ToString()
+        ?? "Index";
+
+    string PageUrl(int targetPage)
+    {
+        var values = routeValues
+            .Where(x => !string.IsNullOrEmpty(x.Value))
+            .ToDictionary(x => x.Key, x => x.Value);
+        values["page"] = targetPage.ToString();
+        return Url.Action(action, values) ?? "#";
+    }
+
+    var start = Math.Max(1, page - 2);
+    var end = Math.Min(totalPages, page + 2);
+}
+
+@if (totalPages > 1)
+{
+    <nav class="mt-3 no-print" aria-label="Постраничная навигация">
+        <ul class="pagination justify-content-center mb-0">
+            <li class="page-item @(page <= 1 ? "disabled" : "")">
+                <a class="page-link" href="@(page <= 1 ? "#" : PageUrl(page - 1))" aria-label="Предыдущая">&laquo;</a>
+            </li>
+            @for (var i = start; i <= end; i++)
+            {
+                <li class="page-item @(i == page ? "active" : "")">
+                    @if (i == page)
+                    {
+                        <span class="page-link">@i</span>
+                    }
+                    else
+                    {
+                        <a class="page-link" href="@PageUrl(i)">@i</a>
+                    }
+                </li>
+            }
+            <li class="page-item @(page >= totalPages ? "disabled" : "")">
+                <a class="page-link" href="@(page >= totalPages ? "#" : PageUrl(page + 1))" aria-label="Следующая">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+}

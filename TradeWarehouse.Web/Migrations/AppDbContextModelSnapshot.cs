@@ -53,7 +53,10 @@ namespace TradeWarehouse.Web.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("client");
+                    b.ToTable("client", t =>
+                        {
+                            t.HasCheckConstraint("CK_client_phone", "phone ~ '^\\+7[0-9]{10}$'");
+                        });
                 });
 
             modelBuilder.Entity("TradeWarehouse.Web.Models.Delivery", b =>
@@ -89,7 +92,10 @@ namespace TradeWarehouse.Web.Migrations
 
                     b.HasIndex("WarehouseId");
 
-                    b.ToTable("delivery");
+                    b.ToTable("delivery", t =>
+                        {
+                            t.HasCheckConstraint("CK_delivery_date", "delivery_date <= CURRENT_TIMESTAMP");
+                        });
                 });
 
             modelBuilder.Entity("TradeWarehouse.Web.Models.DeliveryItem", b =>
@@ -110,7 +116,10 @@ namespace TradeWarehouse.Web.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("delivery_item");
+                    b.ToTable("delivery_item", t =>
+                        {
+                            t.HasCheckConstraint("CK_delivery_item_quantity", "quantity > 0");
+                        });
                 });
 
             modelBuilder.Entity("TradeWarehouse.Web.Models.Employee", b =>
@@ -222,7 +231,10 @@ namespace TradeWarehouse.Web.Migrations
 
                     b.HasIndex("StatusId");
 
-                    b.ToTable("orders");
+                    b.ToTable("orders", t =>
+                        {
+                            t.HasCheckConstraint("CK_orders_date", "order_date <= CURRENT_TIMESTAMP");
+                        });
                 });
 
             modelBuilder.Entity("TradeWarehouse.Web.Models.OrderItem", b =>
@@ -249,7 +261,10 @@ namespace TradeWarehouse.Web.Migrations
 
                     b.HasIndex("WarehouseId");
 
-                    b.ToTable("order_item");
+                    b.ToTable("order_item", t =>
+                        {
+                            t.HasCheckConstraint("CK_order_item_quantity", "quantity > 0");
+                        });
                 });
 
             modelBuilder.Entity("TradeWarehouse.Web.Models.Product", b =>
@@ -294,7 +309,14 @@ namespace TradeWarehouse.Web.Migrations
 
                     b.HasIndex("SupplierId");
 
-                    b.ToTable("product");
+                    b.ToTable("product", t =>
+                        {
+                            t.HasCheckConstraint("CK_product_price", "sale_price >= 0");
+
+                            t.HasCheckConstraint("CK_product_supplier", "(product_type = 'Внешний поставщик' AND supplier_id IS NOT NULL) OR (product_type = 'Собственное производство' AND supplier_id IS NULL)");
+
+                            t.HasCheckConstraint("CK_product_type", "product_type IN ('Собственное производство', 'Внешний поставщик')");
+                        });
                 });
 
             modelBuilder.Entity("TradeWarehouse.Web.Models.Role", b =>
@@ -317,7 +339,10 @@ namespace TradeWarehouse.Web.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("role");
+                    b.ToTable("role", t =>
+                        {
+                            t.HasCheckConstraint("CK_role_name", "name IN ('администратор', 'сотрудник')");
+                        });
                 });
 
             modelBuilder.Entity("TradeWarehouse.Web.Models.Status", b =>
@@ -340,7 +365,10 @@ namespace TradeWarehouse.Web.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("status");
+                    b.ToTable("status", t =>
+                        {
+                            t.HasCheckConstraint("CK_status_name", "name IN ('создан', 'в обработке', 'выполнен', 'отменен')");
+                        });
                 });
 
             modelBuilder.Entity("TradeWarehouse.Web.Models.Supplier", b =>
@@ -406,7 +434,10 @@ namespace TradeWarehouse.Web.Migrations
 
                     b.HasKey("WarehouseId");
 
-                    b.ToTable("warehouse");
+                    b.ToTable("warehouse", t =>
+                        {
+                            t.HasCheckConstraint("CK_warehouse_house", "house_number > 0");
+                        });
                 });
 
             modelBuilder.Entity("TradeWarehouse.Web.Models.Delivery", b =>

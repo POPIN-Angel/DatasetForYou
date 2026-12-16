@@ -1,3 +1,4 @@
+
 using Microsoft.EntityFrameworkCore;
 using TradeWarehouse.Web.Models;
 
@@ -118,6 +119,7 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(x => x.ProductId)
             .OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.Entity<Role>()
             .ToTable(t => t.HasCheckConstraint(
                 "CK_role_name",
@@ -141,12 +143,12 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Order>()
             .ToTable(t => t.HasCheckConstraint(
                 "CK_orders_date",
-                "order_date <= CURRENT_DATE"));
+                "order_date <= CURRENT_TIMESTAMP"));
 
         modelBuilder.Entity<Delivery>()
             .ToTable(t => t.HasCheckConstraint(
                 "CK_delivery_date",
-                "delivery_date <= CURRENT_DATE"));
+                "delivery_date <= CURRENT_TIMESTAMP"));
 
         modelBuilder.Entity<Product>()
             .ToTable(t => t.HasCheckConstraint(

@@ -1,17 +1,28 @@
-@model List<TradeWarehouse.Web.ViewModels.OrderReportRow>
+@model TradeWarehouse.Web.ViewModels.PagedResult<TradeWarehouse.Web.ViewModels.OrderReportRow>
 @{
     ViewData["Title"] = "Отчёт по заказам";
 }
 <div class="d-flex justify-content-between align-items-center mb-3 no-print">
     <h2>Отчёт по заказам</h2>
-    <button class="btn btn-primary" onclick="window.print()">Печать / Сохранить в PDF</button>
+    @if (ViewData["PrintAll"] is true)
+    {
+        <button class="btn btn-primary" onclick="window.print()">Печать / Сохранить в PDF</button>
+    }
+    else
+    {
+        <a asp-action="Orders" asp-route-printAll="true" target="_blank" class="btn btn-outline-primary">Печать всего отчёта</a>
+    }
 </div>
 <h3 class="print-only">Отчёт по заказам</h3>
 <table class="table table-bordered table-striped">
 <thead><tr><th>№ заказа</th><th>Дата</th><th>Клиент</th><th>Сотрудник</th><th>Статус</th><th>Кол-во товаров</th></tr></thead>
 <tbody>
-@foreach (var x in Model) { <tr><td>@x.OrderId</td><td>@x.Date.ToString("dd.MM.yyyy")</td><td>@x.Client</td><td>@x.Employee</td><td>@x.Status</td><td>@x.ItemsCount</td></tr> }
-@if (!Model.Any()) { <tr><td colspan="6" class="text-center">Данных пока нет.</td></tr> }
+@foreach (var x in Model.Items) { <tr><td>@x.OrderId</td><td>@x.Date.ToString("dd.MM.yyyy")</td><td>@x.Client</td><td>@x.Employee</td><td>@x.Status</td><td>@x.ItemsCount</td></tr> }
+@if (!Model.Items.Any()) { <tr><td colspan="6" class="text-center">Данных пока нет.</td></tr> }
 </tbody></table>
-<p>Всего заказов: @Model.Count</p>
+@if (ViewData["PrintAll"] is not true)
+{
+    <partial name="_Pagination" />
+}
+<p>Всего заказов: @Model.TotalCount</p>
 <a asp-action="Index" class="btn btn-secondary no-print">Назад</a>

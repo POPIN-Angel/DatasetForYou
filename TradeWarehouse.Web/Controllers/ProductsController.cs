@@ -14,19 +14,34 @@ public class ProductsController : Controller
     private readonly AppDbContext _db;
     public ProductsController(AppDbContext db) { _db = db; }
 
-    public async Task<IActionResult> Index(string? search, string? productType)
+    public async Task<IActionResult> Index(string? search, string? productType, int page = 1)
     {
+        const int pageSize = 20;
         var query = _db.Products.Include(x => x.Supplier).AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
             query = query.Where(x => x.Name.Contains(search) || x.Article.Contains(search));
         if (!string.IsNullOrWhiteSpace(productType))
             query = query.Where(x => x.ProductType == productType);
 
+        var totalCount = await query.CountAsync();
+        page = Math.Max(1, page);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        if (totalPages > 0) page = Math.Min(page, totalPages);
+        ViewData["RouteValues"] = new Dictionary<string, string?>
+        {
+            ["search"] = search,
+            ["productType"] = productType
+        };
+        ViewData["Page"] = page;
+        ViewData["TotalPages"] = totalPages;
         return View(new ProductListViewModel
         {
-            Products = await query.OrderBy(x => x.Name).ToListAsync(),
+            Products = await query.OrderBy(x => x.Name).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(),
             Search = search,
-            ProductType = productType
+            ProductType = productType,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount
         });
     }
 

@@ -13,13 +13,27 @@ public class SuppliersController : Controller
     private readonly AppDbContext _db;
     public SuppliersController(AppDbContext db) => _db = db;
 
-    public async Task<IActionResult> Index(string? search)
+    public async Task<IActionResult> Index(string? search, int page = 1)
     {
+        const int pageSize = 20;
         var query = _db.Suppliers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
             query = query.Where(x => x.Name.Contains(search) || (x.Phone != null && x.Phone.Contains(search)) || (x.Email != null && x.Email.Contains(search)));
+        var totalCount = await query.CountAsync();
+        page = Math.Max(1, page);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        if (totalPages > 0) page = Math.Min(page, totalPages);
         ViewBag.Search = search;
-        return View(await query.OrderBy(x => x.Name).ToListAsync());
+        ViewData["RouteValues"] = new Dictionary<string, string?> { ["search"] = search };
+        ViewData["Page"] = page;
+        ViewData["TotalPages"] = totalPages;
+        return View(new PagedResult<Supplier>
+        {
+            Items = await query.OrderBy(x => x.Name).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(),
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount
+        });
     }
 
     [Authorize(Roles = "администратор")]

@@ -13,8 +13,9 @@ public class DeliveriesController : Controller
     private readonly AppDbContext _db;
     public DeliveriesController(AppDbContext db) => _db = db;
 
-    public async Task<IActionResult> Index(string? search, int? supplierId, int? warehouseId)
+    public async Task<IActionResult> Index(string? search, int? supplierId, int? warehouseId, int page = 1)
     {
+        const int pageSize = 20;
         var query = _db.Deliveries.AsNoTracking()
             .Include(x => x.Employee).Include(x => x.Warehouse).Include(x => x.Supplier)
             .AsQueryable();
@@ -34,7 +35,25 @@ public class DeliveriesController : Controller
         ViewBag.Warehouses = await _db.Warehouses.OrderBy(x => x.Name)
             .Select(x => new { x.WarehouseId, x.Name }).ToListAsync();
 
-        return View(await query.OrderByDescending(x => x.DeliveryDate).Take(1000).ToListAsync());
+        var totalCount = await query.CountAsync();
+        page = Math.Max(1, page);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        if (totalPages > 0) page = Math.Min(page, totalPages);
+        ViewData["RouteValues"] = new Dictionary<string, string?>
+        {
+            ["search"] = search,
+            ["supplierId"] = supplierId?.ToString(),
+            ["warehouseId"] = warehouseId?.ToString()
+        };
+        ViewData["Page"] = page;
+        ViewData["TotalPages"] = totalPages;
+        return View(new PagedResult<Delivery>
+        {
+            Items = await query.OrderByDescending(x => x.DeliveryDate).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(),
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount
+        });
     }
 
     [Authorize(Roles = "администратор")]

@@ -1,4 +1,4 @@
-@model List<TradeWarehouse.Web.Models.Supplier>
+@model TradeWarehouse.Web.ViewModels.PagedResult<TradeWarehouse.Web.Models.Supplier>
 @{
     ViewData["Title"] = "Поставщики";
 }
@@ -13,7 +13,7 @@
     <div class="col-auto"><button class="btn btn-primary me-1">Найти</button><a asp-action="Index" class="btn btn-secondary">Сбросить</a></div>
 </form>
 <div class="card"><div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>№</th><th>Поставщик</th><th>Телефон</th><th>Email</th>@if (User.IsInRole("администратор")) { <th>Действия</th> }</tr></thead><tbody>
-@foreach (var x in Model)
+@foreach (var x in Model.Items)
 {
     <tr>
         <td>@x.SupplierId</td><td>@x.Name</td><td>@x.Phone</td><td>@x.Email</td>
@@ -28,5 +28,7 @@
         }
     </tr>
 }
-@if (!Model.Any()) { <tr><td colspan="@(User.IsInRole("администратор") ? 5 : 4)" class="text-center">Поставщики не найдены.</td></tr> }
-</tbody></table></div></div><p class="text-muted mt-2">Всего поставщиков: @Model.Count</p>
+@if (!Model.Items.Any()) { <tr><td colspan="@(User.IsInRole("администратор") ? 5 : 4)" class="text-center">Поставщики не найдены.</td></tr> }
+</tbody></table></div></div>
+<partial name="_Pagination" />
+<p class="text-muted mt-2">Всего поставщиков: @Model.TotalCount</p>

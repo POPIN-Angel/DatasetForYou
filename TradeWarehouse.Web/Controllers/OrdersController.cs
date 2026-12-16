@@ -13,8 +13,9 @@ public class OrdersController : Controller
     private readonly AppDbContext _db;
     public OrdersController(AppDbContext db) => _db = db;
 
-    public async Task<IActionResult> Index(string? search, int? statusId, int? clientId)
+    public async Task<IActionResult> Index(string? search, int? statusId, int? clientId, int page = 1)
     {
+        const int pageSize = 20;
         var query = _db.Orders.AsNoTracking()
             .Include(x => x.Client).Include(x => x.Employee).Include(x => x.Status)
             .AsQueryable();
@@ -36,7 +37,25 @@ public class OrdersController : Controller
         ViewBag.Clients = await _db.Clients.OrderBy(x => x.Name)
             .Select(x => new { x.ClientId, x.Name }).ToListAsync();
 
-        return View(await query.OrderByDescending(x => x.OrderDate).Take(1000).ToListAsync());
+        var totalCount = await query.CountAsync();
+        page = Math.Max(1, page);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        if (totalPages > 0) page = Math.Min(page, totalPages);
+        ViewData["RouteValues"] = new Dictionary<string, string?>
+        {
+            ["search"] = search,
+            ["statusId"] = statusId?.ToString(),
+            ["clientId"] = clientId?.ToString()
+        };
+        ViewData["Page"] = page;
+        ViewData["TotalPages"] = totalPages;
+        return View(new PagedResult<Order>
+        {
+            Items = await query.OrderByDescending(x => x.OrderDate).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(),
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount
+        });
     }
 
     [Authorize(Roles = "администратор")]
