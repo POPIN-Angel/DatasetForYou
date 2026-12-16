@@ -37,9 +37,11 @@ public class Order
     public int HouseNumber { get; set; }
 
     [Column("building")]
+    [Range(1, int.MaxValue)]
     public int? Building { get; set; }
 
     [Column("apartment")]
+    [Range(1, int.MaxValue)]
     public int? Apartment { get; set; }
 
     public Client? Client { get; set; }

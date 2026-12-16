@@ -16,6 +16,7 @@ public class Supplier
     public string Name { get; set; } = string.Empty;
 
     [MaxLength(12)]
+    [RegularExpression(@"^\+7\d{10}$")]
     [Column("phone")]
     public string? Phone { get; set; }
 

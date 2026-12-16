@@ -9,7 +9,7 @@
     <div class="mb-3"><label asp-for="EmployeeId" class="form-label">Сотрудник</label><select asp-for="EmployeeId" asp-items="Model.Employees" class="form-select"><option value="">Выберите сотрудника</option></select><span asp-validation-for="EmployeeId" class="text-danger"></span></div>
     <div class="mb-3"><label asp-for="WarehouseId" class="form-label">Склад</label><select asp-for="WarehouseId" asp-items="Model.Warehouses" class="form-select"><option value="">Выберите склад</option></select><span asp-validation-for="WarehouseId" class="text-danger"></span></div>
     <div class="mb-3"><label asp-for="SupplierId" class="form-label">Поставщик</label><select asp-for="SupplierId" asp-items="Model.Suppliers" class="form-select"></select><span asp-validation-for="SupplierId" class="text-danger"></span></div>
-    <div class="mb-3"><label asp-for="DeliveryDate" class="form-label">Дата поставки</label><input asp-for="DeliveryDate" type="date" class="form-control" /><span asp-validation-for="DeliveryDate" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="DeliveryDate" class="form-label">Дата поставки</label><input asp-for="DeliveryDate" type="date" max="@DateTime.UtcNow.ToString("yyyy-MM-dd")" class="form-control" /><span asp-validation-for="DeliveryDate" class="text-danger"></span></div>
     <button type="submit" class="btn btn-success">Сохранить</button>
     <a asp-action="Index" class="btn btn-secondary">Назад</a>
 </form>

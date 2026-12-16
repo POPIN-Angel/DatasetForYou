@@ -19,7 +19,7 @@ public class DashboardViewModel
     [DataType(DataType.Date)]
     public DateTime? DateTo { get; set; }
 
-    public int? ProductTypeFilter { get; set; }
+    public string? ProductTypeFilter { get; set; }
     public int? SupplierFilter { get; set; }
     public int? WarehouseFilter { get; set; }
 

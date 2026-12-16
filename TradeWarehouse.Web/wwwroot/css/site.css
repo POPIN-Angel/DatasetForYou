@@ -41,11 +41,39 @@ footer {
     font-weight: bold;
     margin-top: 12px;
     color: #375a7f;
+    overflow-wrap: anywhere;
 }
 
 .card {
     border: none;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.dashboard-chart {
+    position: relative;
+    width: 100%;
+    height: 300px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-inline: 12px;
+}
+
+.dashboard-chart canvas {
+    display: block;
+    max-width: 100%;
+}
+
+.chart-empty {
+    display: grid;
+    height: 100%;
+    place-items: center;
+    color: #6c757d;
+    text-align: center;
+}
+
+.dashboard-filters select,
+.dashboard-filters input {
+    min-width: 0;
 }
 
 .print-only { display: none; }
@@ -55,4 +83,14 @@ footer {
     main.container { max-width: 100%; margin: 0 !important; padding: 0 !important; }
     body { background: white !important; }
     .table { font-size: 11pt; }
+}
+
+@media (max-width: 575.98px) {
+    .dashboard-chart {
+        height: 260px;
+    }
+
+    .dashboard-card h2 {
+        font-size: 1.5rem;
+    }
 }

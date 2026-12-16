@@ -11,6 +11,7 @@ public class ClientViewModel
     public string Name { get; set; } = "";
 
     [Required(ErrorMessage = "Введите телефон")]
+    [MaxLength(12)]
     [RegularExpression(@"^\+7\d{10}$", ErrorMessage = "Телефон в формате +7XXXXXXXXXX")]
     public string Phone { get; set; } = "";
 

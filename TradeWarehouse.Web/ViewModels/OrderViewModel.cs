@@ -31,7 +31,10 @@ public class OrderViewModel
     [Range(1, int.MaxValue, ErrorMessage = "Номер дома должен быть больше 0")]
     public int HouseNumber { get; set; }
 
+    [Range(1, int.MaxValue, ErrorMessage = "Номер корпуса должен быть больше 0")]
     public int? Building { get; set; }
+
+    [Range(1, int.MaxValue, ErrorMessage = "Номер квартиры/офиса должен быть больше 0")]
     public int? Apartment { get; set; }
 
     public List<SelectListItem> Clients { get; set; } = new();

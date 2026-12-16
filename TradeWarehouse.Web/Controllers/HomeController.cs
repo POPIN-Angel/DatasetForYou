@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,24 +15,71 @@ public class HomeController : Controller
     private readonly AppDbContext _db;
     public HomeController(AppDbContext db) { _db = db; }
 
-    public async Task<IActionResult> Index(DateTime? dateFrom, DateTime? dateTo, int? productType, int? supplier, int? warehouse)
+    public async Task<IActionResult> Index(DateTime? dateFrom, DateTime? dateTo, string? productTypeFilter, int? supplierFilter, int? warehouseFilter)
     {
         var today = DateTime.UtcNow.Date;
+        var tomorrow = today.AddDays(1);
+        var orderDates = await _db.Orders.AsNoTracking()
+            .Where(x => x.OrderDate < tomorrow)
+            .GroupBy(_ => 1)
+            .Select(group => new
+            {
+                From = (DateTime?)group.Min(x => x.OrderDate),
+                To = (DateTime?)group.Max(x => x.OrderDate)
+            })
+            .SingleOrDefaultAsync();
+        var deliveryDates = await _db.Deliveries.AsNoTracking()
+            .Where(x => x.DeliveryDate < tomorrow)
+            .GroupBy(_ => 1)
+            .Select(group => new
+            {
+                From = (DateTime?)group.Min(x => x.DeliveryDate),
+                To = (DateTime?)group.Max(x => x.DeliveryDate)
+            })
+            .SingleOrDefaultAsync();
 
-        var minOrderDate = await _db.Orders.MinAsync(o => (DateTime?)o.OrderDate) ?? today;
-        var maxOrderDate = await _db.Orders.MaxAsync(o => (DateTime?)o.OrderDate) ?? today;
+        var firstActivity = new[] { orderDates?.From?.Date, deliveryDates?.From?.Date }
+            .Where(x => x.HasValue)
+            .Select(x => x.GetValueOrDefault())
+            .DefaultIfEmpty(new DateTime(today.Year, today.Month, 1))
+            .Min();
+        var lastActivity = new[] { orderDates?.To?.Date, deliveryDates?.To?.Date }
+            .Where(x => x.HasValue)
+            .Select(x => x.GetValueOrDefault())
+            .DefaultIfEmpty(today)
+            .Max();
+        var defaultFrom = firstActivity;
+        var defaultTo = lastActivity;
+        var periodStart = (dateFrom ?? defaultFrom).Date;
+        var periodEnd = (dateTo ?? defaultTo).Date;
 
-        var defaultFrom = minOrderDate.Date;
-        var defaultTo = maxOrderDate.Date;
+        if (periodStart > periodEnd)
+        {
+            ModelState.AddModelError(nameof(DashboardViewModel.DateTo), "Дата начала периода не может быть позже даты окончания.");
+            periodStart = defaultFrom;
+            periodEnd = today;
+        }
 
-        var from = DateTime.SpecifyKind((dateFrom ?? defaultFrom).Date, DateTimeKind.Utc);
-        var to = DateTime.SpecifyKind((dateTo ?? defaultTo).Date, DateTimeKind.Utc);
+        if (periodStart > today)
+        {
+            ModelState.AddModelError(nameof(DashboardViewModel.DateFrom), "Начало периода не может быть в будущем.");
+            periodStart = defaultFrom;
+        }
 
-        if (from > to) (from, to) = (to, from);
+        if (periodEnd > today)
+        {
+            ModelState.AddModelError(nameof(DashboardViewModel.DateTo), "Окончание периода не может быть в будущем.");
+            periodEnd = today;
+        }
+
+        periodStart = DateTime.SpecifyKind(periodStart, DateTimeKind.Utc);
+        periodEnd = DateTime.SpecifyKind(periodEnd, DateTimeKind.Utc);
 
         var productTypes = await _db.Products
-            .GroupBy(x => x.ProductType)
-            .Select(g => new SelectListItem { Value = g.Key, Text = g.Key })
+            .Select(x => x.ProductType)
+            .Distinct()
+            .OrderBy(x => x)
+            .Select(x => new SelectListItem { Value = x, Text = x })
             .ToListAsync();
         productTypes.Insert(0, new SelectListItem { Value = "", Text = "Все типы" });
 
@@ -47,122 +95,188 @@ public class HomeController : Controller
             .ToListAsync();
         warehouses.Insert(0, new SelectListItem { Value = "", Text = "Все склады" });
 
-        var orderIdsInPeriod = await _db.Orders
-            .Where(o => o.OrderDate.Date >= from && o.OrderDate.Date <= to)
-            .Select(o => o.OrderId).ToListAsync();
-
-        var deliveryIdsInPeriod = await _db.Deliveries
-            .Where(d => d.DeliveryDate.Date >= from && d.DeliveryDate.Date <= to)
-            .Select(d => d.DeliveryId).ToListAsync();
-
-        var orderItemsQuery = _db.OrderItems
-            .Where(oi => orderIdsInPeriod.Contains(oi.OrderId))
-            .Join(_db.Products, oi => oi.ProductId, p => p.ProductId, (oi, p) => new { oi.OrderId, oi.WarehouseId, oi.Quantity, p.ProductType, p.SupplierId, p.SalePrice });
-
-        var deliveryItemsQuery = _db.DeliveryItems
-            .Where(di => deliveryIdsInPeriod.Contains(di.DeliveryId))
-            .Join(_db.Products, di => di.ProductId, p => p.ProductId, (di, p) => new { di.DeliveryId, di.Quantity, p.ProductType, p.SupplierId });
-
-        if (productType.HasValue && productType.Value < productTypes.Count)
+        if (productTypeFilter is not null && !productTypes.Any(x => x.Value == productTypeFilter))
         {
-            var pt = productTypes[productType.Value].Value;
-            orderItemsQuery = orderItemsQuery.Where(x => x.ProductType == pt);
-            deliveryItemsQuery = deliveryItemsQuery.Where(x => x.ProductType == pt);
+            ModelState.AddModelError(nameof(DashboardViewModel.ProductTypeFilter), "Выбранный тип товара не найден.");
+            productTypeFilter = null;
         }
 
-        if (supplier.HasValue)
+        if (supplierFilter.HasValue && !suppliers.Any(x => x.Value == supplierFilter.Value.ToString()))
         {
-            orderItemsQuery = orderItemsQuery.Where(x => x.SupplierId == supplier);
-            deliveryItemsQuery = deliveryItemsQuery.Where(x => x.SupplierId == supplier);
+            ModelState.AddModelError(nameof(DashboardViewModel.SupplierFilter), "Выбранный поставщик не найден.");
+            supplierFilter = null;
         }
 
-        if (warehouse.HasValue)
+        if (warehouseFilter.HasValue && !warehouses.Any(x => x.Value == warehouseFilter.Value.ToString()))
         {
-            orderItemsQuery = orderItemsQuery.Where(x => x.WarehouseId == warehouse);
+            ModelState.AddModelError(nameof(DashboardViewModel.WarehouseFilter), "Выбранный склад не найден.");
+            warehouseFilter = null;
         }
 
-        var orderItemsInPeriod = await orderItemsQuery.ToListAsync();
+        var endExclusive = periodEnd.AddDays(1);
+        var hasDimensionFilters = productTypeFilter is not null || supplierFilter.HasValue || warehouseFilter.HasValue;
 
-        var totalRevenue = orderItemsInPeriod.Sum(x => x.Quantity * x.SalePrice);
-        var totalOrdersInPeriod = orderIdsInPeriod.Count;
-        var totalItemsSold = orderItemsInPeriod.Sum(x => x.Quantity);
-        var avgOrderValue = totalOrdersInPeriod > 0 ? totalRevenue / totalOrdersInPeriod : 0;
-
-        var completedOrders = await _db.Orders
-            .Where(o => orderIdsInPeriod.Contains(o.OrderId) && o.Status != null && o.Status.Name == "выполнен")
-            .CountAsync();
-        var cancelledOrders = await _db.Orders
-            .Where(o => orderIdsInPeriod.Contains(o.OrderId) && o.Status != null && o.Status.Name == "отменен")
-            .CountAsync();
-        var completionRate = totalOrdersInPeriod > 0 ? (double)completedOrders / totalOrdersInPeriod * 100 : 0;
-
-        var deliveriesCount = deliveryIdsInPeriod.Count;
-        var deliveredItems = await _db.DeliveryItems
-            .Where(di => deliveryIdsInPeriod.Contains(di.DeliveryId))
-            .SumAsync(di => (int?)di.Quantity) ?? 0;
-
-        var productTypeStats = await _db.Products
-            .GroupBy(x => x.ProductType)
-            .Select(g => new { label = g.Key, value = g.Count() })
+        var periodOrders = await _db.Orders.AsNoTracking()
+            .Where(x => x.OrderDate >= periodStart && x.OrderDate < endExclusive)
+            .Select(x => new { x.OrderId, x.OrderDate, x.ClientId, x.StatusId })
             .ToListAsync();
 
-        var orderStatuses = await _db.Orders
-            .Where(o => o.OrderDate.Date >= from && o.OrderDate.Date <= to)
-            .Join(_db.Statuses, o => o.StatusId, s => s.StatusId, (o, s) => s.Name)
-            .GroupBy(x => x).Select(g => new { label = g.Key, value = g.Count() })
-            .ToListAsync();
+        var salesQuery =
+            from item in _db.OrderItems.AsNoTracking()
+            join order in _db.Orders.AsNoTracking() on item.OrderId equals order.OrderId
+            join product in _db.Products.AsNoTracking() on item.ProductId equals product.ProductId
+            join supplier in _db.Suppliers.AsNoTracking() on product.SupplierId equals (int?)supplier.SupplierId into supplierJoin
+            from productSupplier in supplierJoin.DefaultIfEmpty()
+            where order.OrderDate >= periodStart && order.OrderDate < endExclusive
+            select new
+            {
+                order.OrderId,
+                order.OrderDate,
+                order.StatusId,
+                item.WarehouseId,
+                item.Quantity,
+                product.Name,
+                product.ProductType,
+                product.SupplierId,
+                SupplierName = productSupplier == null ? "Собственное производство" : productSupplier.Name,
+                product.SalePrice
+            };
 
-        var clientOrders = await _db.Orders
-            .Where(o => o.OrderDate.Date >= from && o.OrderDate.Date <= to)
-            .Join(_db.Clients, o => o.ClientId, c => c.ClientId, (o, c) => c.Name)
-            .GroupBy(x => x).Select(g => new { label = g.Key, value = g.Count() })
-            .OrderByDescending(x => x.value).Take(5).ToListAsync();
+        if (productTypeFilter is not null)
+            salesQuery = salesQuery.Where(x => x.ProductType == productTypeFilter);
+        if (supplierFilter.HasValue)
+            salesQuery = salesQuery.Where(x => x.SupplierId == supplierFilter.Value);
+        if (warehouseFilter.HasValue)
+            salesQuery = salesQuery.Where(x => x.WarehouseId == warehouseFilter.Value);
 
-        var supplierDeliveries = await _db.Deliveries
-            .Where(d => d.DeliveryDate.Date >= from && d.DeliveryDate.Date <= to)
-            .GroupJoin(_db.Suppliers, d => d.SupplierId, s => (int?)s.SupplierId,
-                (d, suppliers) => new { Supplier = suppliers.Select(x => x.Name).FirstOrDefault() ?? "Без поставщика" })
-            .GroupBy(x => x.Supplier).Select(g => new { label = g.Key, value = g.Count() })
-            .ToListAsync();
+        var sales = await salesQuery.ToListAsync();
+        var matchingOrderIds = hasDimensionFilters
+            ? sales.Select(x => x.OrderId).ToHashSet()
+            : periodOrders.Select(x => x.OrderId).ToHashSet();
+        var selectedOrders = periodOrders.Where(x => matchingOrderIds.Contains(x.OrderId)).ToList();
 
-        var topProducts = await _db.OrderItems
-            .Where(oi => orderIdsInPeriod.Contains(oi.OrderId))
-            .Join(_db.Products, i => i.ProductId, p => p.ProductId, (i, p) => new { p.Name, i.Quantity, p.SalePrice })
-            .GroupBy(x => x.Name).Select(g => new { label = g.Key, value = g.Sum(x => x.Quantity), revenue = g.Sum(x => x.Quantity * x.SalePrice) })
-            .OrderByDescending(x => x.value).Take(5).ToListAsync();
+        var statusIds = selectedOrders.Select(x => x.StatusId).Distinct().ToList();
+        var statuses = await _db.Statuses.AsNoTracking()
+            .Where(x => statusIds.Contains(x.StatusId))
+            .ToDictionaryAsync(x => x.StatusId, x => x.Name);
+        var clientIds = selectedOrders.Select(x => x.ClientId).Distinct().ToList();
+        var clientNames = await _db.Clients.AsNoTracking()
+            .Where(x => clientIds.Contains(x.ClientId))
+            .ToDictionaryAsync(x => x.ClientId, x => x.Name);
 
-        var revenueByDay = await _db.OrderItems
-            .Where(oi => orderIdsInPeriod.Contains(oi.OrderId))
-            .Join(_db.Orders, oi => oi.OrderId, o => o.OrderId, (oi, o) => new { o.OrderDate, oi.ProductId, oi.Quantity })
-            .Join(_db.Products, x => x.ProductId, p => p.ProductId, (x, p) => new { x.OrderDate, x.Quantity, p.SalePrice })
+        var completedOrders = selectedOrders.Count(x => statuses.GetValueOrDefault(x.StatusId) == "выполнен");
+        var cancelledOrders = selectedOrders.Count(x => statuses.GetValueOrDefault(x.StatusId) == "отменен");
+        var totalOrders = selectedOrders.Count;
+        var completedStatusIds = statuses
+            .Where(x => x.Value == "выполнен")
+            .Select(x => x.Key)
+            .ToHashSet();
+        var completedSales = sales.Where(x => completedStatusIds.Contains(x.StatusId)).ToList();
+        var totalRevenue = completedSales.Sum(x => x.Quantity * x.SalePrice);
+        var totalItemsSold = completedSales.Sum(x => x.Quantity);
+
+        var revenueByDay = completedSales
             .GroupBy(x => x.OrderDate.Date)
-            .Select(g => new { date = g.Key, revenue = g.Sum(x => x.Quantity * x.SalePrice) })
-            .OrderBy(x => x.date).ToListAsync();
+            .ToDictionary(x => x.Key, x => x.Sum(y => y.Quantity * y.SalePrice));
+        var ordersByDay = selectedOrders
+            .GroupBy(x => x.OrderDate.Date)
+            .ToDictionary(x => x.Key, x => x.Count());
+        var timeSeries = BuildTimeSeries(periodStart, periodEnd, revenueByDay, ordersByDay);
 
-        var ordersByDay = await _db.Orders
-            .Where(o => orderIdsInPeriod.Contains(o.OrderId))
-            .GroupBy(o => o.OrderDate.Date)
-            .Select(g => new { date = g.Key, count = g.Count() })
-            .OrderBy(x => x.date).ToListAsync();
+        var orderStatuses = selectedOrders
+            .GroupBy(x => statuses.GetValueOrDefault(x.StatusId, "Не указан"))
+            .Select(x => new { label = x.Key, value = x.Count() })
+            .OrderByDescending(x => x.value)
+            .ToList();
 
-        var revenueByProductType = await _db.OrderItems
-            .Where(oi => orderIdsInPeriod.Contains(oi.OrderId))
-            .Join(_db.Products, oi => oi.ProductId, p => p.ProductId, (oi, p) => new { oi.Quantity, p.SalePrice, p.ProductType })
+        var clientOrders = selectedOrders
+            .GroupBy(x => clientNames.GetValueOrDefault(x.ClientId, "Не указан"))
+            .Select(x => new { label = x.Key, value = x.Count() })
+            .OrderByDescending(x => x.value)
+            .Take(5)
+            .ToList();
+
+        var topProducts = completedSales
+            .GroupBy(x => x.Name)
+            .Select(x => new { label = x.Key, value = x.Sum(y => y.Quantity), revenue = x.Sum(y => y.Quantity * y.SalePrice) })
+            .OrderByDescending(x => x.value)
+            .Take(5)
+            .ToList();
+
+        var revenueByProductType = completedSales
             .GroupBy(x => x.ProductType)
-            .Select(g => new { label = g.Key, value = g.Sum(x => x.Quantity * x.SalePrice) })
+            .Select(x => new { label = x.Key, value = x.Sum(y => y.Quantity * y.SalePrice) })
+            .OrderByDescending(x => x.value)
+            .ToList();
+
+        var revenueBySupplier = completedSales
+            .GroupBy(x => x.SupplierName)
+            .Select(x => new { label = x.Key, value = x.Sum(y => y.Quantity * y.SalePrice) })
+            .OrderByDescending(x => x.value)
+            .Take(10)
+            .ToList();
+
+        var soldByProductType = completedSales
+            .GroupBy(x => x.ProductType)
+            .Select(x => new { label = x.Key, value = x.Sum(y => y.Quantity) })
+            .OrderByDescending(x => x.value)
+            .ToList();
+
+        var deliveryQuery =
+            from delivery in _db.Deliveries.AsNoTracking()
+            join supplier in _db.Suppliers.AsNoTracking() on delivery.SupplierId equals (int?)supplier.SupplierId into supplierJoin
+            from deliverySupplier in supplierJoin.DefaultIfEmpty()
+            where delivery.DeliveryDate >= periodStart && delivery.DeliveryDate < endExclusive
+            select new
+            {
+                delivery.DeliveryId,
+                delivery.DeliveryDate,
+                delivery.SupplierId,
+                delivery.WarehouseId,
+                SupplierName = deliverySupplier == null ? "Без поставщика" : deliverySupplier.Name
+            };
+
+        if (supplierFilter.HasValue)
+            deliveryQuery = deliveryQuery.Where(x => x.SupplierId == supplierFilter.Value);
+        if (warehouseFilter.HasValue)
+            deliveryQuery = deliveryQuery.Where(x => x.WarehouseId == warehouseFilter.Value);
+
+        var periodDeliveries = await deliveryQuery.ToListAsync();
+        if (productTypeFilter is not null)
+        {
+            var deliveryIds = periodDeliveries.Select(x => x.DeliveryId).ToList();
+            var matchingDeliveryIds = await _db.DeliveryItems.AsNoTracking()
+                .Where(x => deliveryIds.Contains(x.DeliveryId))
+                .Join(_db.Products.AsNoTracking(), x => x.ProductId, x => x.ProductId, (item, product) => new { item.DeliveryId, product.ProductType })
+                .Where(x => x.ProductType == productTypeFilter)
+                .Select(x => x.DeliveryId)
+                .Distinct()
+                .ToListAsync();
+            var matchingDeliveryIdSet = matchingDeliveryIds.ToHashSet();
+            periodDeliveries = periodDeliveries.Where(x => matchingDeliveryIdSet.Contains(x.DeliveryId)).ToList();
+        }
+
+        var selectedDeliveryIds = periodDeliveries.Select(x => x.DeliveryId).ToList();
+        var deliveredItems = selectedDeliveryIds.Count == 0
+            ? 0
+            : await _db.DeliveryItems.AsNoTracking()
+                .Where(x => selectedDeliveryIds.Contains(x.DeliveryId))
+                .Join(_db.Products.AsNoTracking(), x => x.ProductId, x => x.ProductId, (item, product) => new { item.Quantity, product.ProductType })
+                .Where(x => productTypeFilter == null || x.ProductType == productTypeFilter)
+                .SumAsync(x => (int?)x.Quantity) ?? 0;
+
+        var supplierDeliveries = periodDeliveries
+            .GroupBy(x => x.SupplierName)
+            .Select(x => new { label = x.Key, value = x.Count() })
+            .OrderByDescending(x => x.value)
+            .Take(10)
+            .ToList();
+
+        var recentOrders = await _db.Orders.AsNoTracking()
+            .OrderByDescending(x => x.OrderDate)
+            .Take(5)
+            .Select(x => "Заказ №" + x.OrderId + " (" + x.OrderDate.ToString("dd.MM.yyyy") + ")")
             .ToListAsync();
-
-        var revenueBySupplier = await _db.OrderItems
-            .Where(oi => orderIdsInPeriod.Contains(oi.OrderId))
-            .Join(_db.Products, oi => oi.ProductId, p => p.ProductId, (oi, p) => new { oi.Quantity, p.SalePrice, p.SupplierId })
-            .GroupJoin(_db.Suppliers, x => x.SupplierId, s => (int?)s.SupplierId, (x, suppliers) => new { x.Quantity, x.SalePrice, Supplier = suppliers.Select(s => s.Name).FirstOrDefault() ?? "Собственное производство" })
-            .Where(x => x.Supplier != "Собственное производство")
-            .GroupBy(x => x.Supplier)
-            .Select(g => new { label = g.Key, value = g.Sum(x => x.Quantity * x.SalePrice) })
-            .OrderByDescending(x => x.value).Take(10).ToListAsync();
-
-        var recentOrders = await _db.Orders.OrderByDescending(x => x.OrderDate)
-            .Take(5).Select(x => "Заказ №" + x.OrderId + " (" + x.OrderDate.ToString("dd.MM.yyyy") + ")").ToListAsync();
 
         var model = new DashboardViewModel
         {
@@ -171,36 +285,101 @@ public class HomeController : Controller
             ClientsCount = await _db.Clients.CountAsync(),
             SuppliersCount = await _db.Suppliers.CountAsync(),
             RecentOrders = recentOrders,
-            DateFrom = from,
-            DateTo = to,
-            ProductTypeFilter = productType,
-            SupplierFilter = supplier,
-            WarehouseFilter = warehouse,
+            DateFrom = periodStart,
+            DateTo = periodEnd,
+            ProductTypeFilter = productTypeFilter,
+            SupplierFilter = supplierFilter,
+            WarehouseFilter = warehouseFilter,
             ProductTypes = productTypes,
             Suppliers = suppliers,
             Warehouses = warehouses,
             TotalRevenue = totalRevenue,
-            TotalOrdersInPeriod = totalOrdersInPeriod,
+            TotalOrdersInPeriod = totalOrders,
             TotalItemsSold = totalItemsSold,
-            AvgOrderValue = avgOrderValue,
+            AvgOrderValue = completedOrders > 0 ? totalRevenue / completedOrders : 0,
             CompletedOrders = completedOrders,
             CancelledOrders = cancelledOrders,
-            CompletionRate = Math.Round(completionRate, 1),
-            DeliveriesCount = deliveriesCount,
+            CompletionRate = totalOrders > 0 ? Math.Round((double)completedOrders / totalOrders * 100, 1) : 0,
+            DeliveriesCount = periodDeliveries.Count,
             DeliveredItems = deliveredItems
         };
 
-        ViewBag.ProductTypes = JsonSerializer.Serialize(productTypeStats);
-        ViewBag.OrderStatuses = JsonSerializer.Serialize(orderStatuses);
-        ViewBag.ClientOrders = JsonSerializer.Serialize(clientOrders);
-        ViewBag.SupplierDeliveries = JsonSerializer.Serialize(supplierDeliveries);
-        ViewBag.TopProducts = JsonSerializer.Serialize(topProducts);
-        ViewBag.RevenueByDay = JsonSerializer.Serialize(revenueByDay.Select(x => new { label = x.date.ToString("dd.MM"), value = x.revenue }));
-        ViewBag.OrdersByDay = JsonSerializer.Serialize(ordersByDay.Select(x => new { label = x.date.ToString("dd.MM"), value = x.count }));
+        ViewBag.Today = today.ToString("yyyy-MM-dd");
+        ViewBag.RevenueByDay = JsonSerializer.Serialize(timeSeries.Revenue);
+        ViewBag.OrdersByDay = JsonSerializer.Serialize(timeSeries.Orders);
         ViewBag.RevenueByProductType = JsonSerializer.Serialize(revenueByProductType);
         ViewBag.RevenueBySupplier = JsonSerializer.Serialize(revenueBySupplier);
+        ViewBag.ProductTypes = JsonSerializer.Serialize(soldByProductType);
+        ViewBag.OrderStatuses = JsonSerializer.Serialize(orderStatuses);
+        ViewBag.TopProducts = JsonSerializer.Serialize(topProducts);
+        ViewBag.ClientOrders = JsonSerializer.Serialize(clientOrders);
+        ViewBag.SupplierDeliveries = JsonSerializer.Serialize(supplierDeliveries);
 
         return View(model);
+    }
+
+    private static (List<object> Revenue, List<object> Orders) BuildTimeSeries(
+        DateTime from,
+        DateTime to,
+        IReadOnlyDictionary<DateTime, decimal> revenueByDay,
+        IReadOnlyDictionary<DateTime, int> ordersByDay)
+    {
+        var days = (to - from).Days + 1;
+        if (days <= 62)
+        {
+            var revenue = new List<object>(days);
+            var orders = new List<object>(days);
+            for (var date = from; date <= to; date = date.AddDays(1))
+            {
+                var label = date.ToString("dd.MM");
+                revenue.Add(new { label, value = revenueByDay.GetValueOrDefault(date) });
+                orders.Add(new { label, value = ordersByDay.GetValueOrDefault(date) });
+            }
+            return (revenue, orders);
+        }
+
+        if (days <= 366)
+        {
+            var revenueByWeek = new Dictionary<DateTime, decimal>();
+            foreach (var entry in revenueByDay)
+            {
+                var week = from.AddDays((entry.Key - from).Days / 7 * 7);
+                revenueByWeek[week] = revenueByWeek.GetValueOrDefault(week) + entry.Value;
+            }
+
+            var ordersByWeek = new Dictionary<DateTime, int>();
+            foreach (var entry in ordersByDay)
+            {
+                var week = from.AddDays((entry.Key - from).Days / 7 * 7);
+                ordersByWeek[week] = ordersByWeek.GetValueOrDefault(week) + entry.Value;
+            }
+
+            var revenue = new List<object>();
+            var orders = new List<object>();
+            for (var week = from; week <= to; week = week.AddDays(7))
+            {
+                var label = week.ToString("dd.MM");
+                revenue.Add(new { label, value = revenueByWeek.GetValueOrDefault(week) });
+                orders.Add(new { label, value = ordersByWeek.GetValueOrDefault(week) });
+            }
+            return (revenue, orders);
+        }
+
+        var revenueByMonth = revenueByDay
+            .GroupBy(x => new DateTime(x.Key.Year, x.Key.Month, 1))
+            .ToDictionary(x => x.Key, x => x.Sum(y => y.Value));
+        var ordersByMonth = ordersByDay
+            .GroupBy(x => new DateTime(x.Key.Year, x.Key.Month, 1))
+            .ToDictionary(x => x.Key, x => x.Sum(y => y.Value));
+        var monthlyRevenue = new List<object>();
+        var monthlyOrders = new List<object>();
+        for (var month = new DateTime(from.Year, from.Month, 1); month <= to; month = month.AddMonths(1))
+        {
+            var label = month.ToString("MMM yyyy", CultureInfo.GetCultureInfo("ru-RU"));
+            monthlyRevenue.Add(new { label, value = revenueByMonth.GetValueOrDefault(month) });
+            monthlyOrders.Add(new { label, value = ordersByMonth.GetValueOrDefault(month) });
+        }
+        return (monthlyRevenue, monthlyOrders);
     }
 
     public IActionResult Privacy() => View();
